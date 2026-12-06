@@ -340,15 +340,24 @@
   </div>
 
   <script>
+    function startExploit() {
+      var s = document.createElement("script");
+      s.src = "src/main.js";
+      document.body.appendChild(s);
+    }
+
     if (window.applicationCache) {
       var cache = window.applicationCache;
       var msgBox = document.getElementById("msgs");
+      var isCaching = false;
 
       cache.addEventListener("downloading", function() {
+        isCaching = true;
         if (msgBox) msgBox.innerHTML = "جاري حفظ الهوست للعمل بدون إنترنت... لا تغلق الصفحة";
       }, false);
 
       cache.addEventListener("progress", function(e) {
+        isCaching = true;
         if (msgBox && e.lengthComputable) {
           var percent = Math.round((e.loaded / e.total) * 100);
           msgBox.innerHTML = "جاري حفظ الملفات: " + percent + "%";
@@ -365,20 +374,35 @@
       cache.addEventListener("updateready", function() {
         cache.swapCache();
         if (msgBox) {
-          msgBox.innerHTML = "تم تحديث الكاش بنجاح! أعد فتح المتصفح";
+          msgBox.innerHTML = "تم تحديث الكاش بنجاح! أغلق المتصفح وافصل الإنترنت";
           msgBox.className = "ok";
         }
       }, false);
 
-      cache.addEventListener("error", function(e) {
-        if (msgBox) {
-          msgBox.innerHTML = "خطأ في حفظ الكاش! تأكد من أسماء الملفات في cache.manifest";
+      cache.addEventListener("noupdate", function() {
+        startExploit();
+      }, false);
+
+      cache.addEventListener("error", function() {
+        if (!navigator.onLine) {
+          startExploit();
+        } else if (msgBox) {
+          msgBox.innerHTML = "خطأ في حفظ الكاش! تأكد من ملف cache.manifest";
           msgBox.className = "bad";
         }
       }, false);
+
+      // إذا كان الكاش جاهزاً مسبقاً ولم يبدأ التنزيل، شغّل الهوست فوراً
+      setTimeout(function() {
+        if (!isCaching && cache.status !== cache.DOWNLOADING && cache.status !== cache.CHECKING) {
+          if (cache.status === cache.IDLE || cache.status === cache.UNCACHED) {
+            startExploit();
+          }
+        }
+      }, 1500);
+    } else {
+      startExploit();
     }
   </script>
-
-  <script src="src/main.js" defer></script>
 </body>
 </html>
